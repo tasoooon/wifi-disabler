@@ -33,12 +33,13 @@ jobs:
           # 1. 固定 Gradle 为 7.6.4
           sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6.4-bin.zip|' gradle/wrapper/gradle-wrapper.properties
 
-          # 2. 把 AGP 版本改为 7.4.2（与 Gradle 7.6.4 兼容）
+          # 2. 只替换 build.gradle 中 AGP 的版本号（保留原有引号和格式）
           if [ -f build.gradle ]; then
-            sed -i "s|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:7.4.2|" build.gradle
-          fi
-          if [ -f build.gradle.kts ]; then
-            sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:7.4.2|' build.gradle.kts
+            echo "=== build.gradle before ==="
+            grep -n "com.android.tools.build:gradle" build.gradle || true
+            sed -i -E "s|com\.android\.tools\.build:gradle:([0-9]+\.[0-9]+\.[0-9]+)|com.android.tools.build:gradle:7.4.2|g" build.gradle
+            echo "=== build.gradle after ==="
+            grep -n "com.android.tools.build:gradle" build.gradle || true
           fi
 
           set +e
