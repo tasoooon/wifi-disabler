@@ -17,46 +17,30 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Locate project, fix Gradle version, and build
+      - name: Locate project, fix versions, and build
         run: |
           set -e
-          echo "=== Root ==="
-          ls -la
-
           if [ ! -f gradlew ]; then
             ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
-            echo "ZIP=$ZIP"
-            if [ -z "$ZIP" ]; then
-              echo "ERROR: no gradlew and no zip"
-              exit 1
-            fi
             unzip -q "$ZIP" -d extracted
           fi
 
           GRADLEW=$(find . -name gradlew -type f | head -n 1)
-          echo "GRADLEW=$GRADLEW"
-          if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found"
-            find . -maxdepth 4 -type f | head -n 100
-            exit 1
-          fi
-
           PROJECT_DIR=$(dirname "$GRADLEW")
-          echo "PROJECT_DIR=$PROJECT_DIR"
           cd "$PROJECT_DIR"
           chmod +x gradlew
 
-          # 关键修复：把 Gradle 版本改成旧版兼容版本
-          WRAPPER_FILE="gradle/wrapper/gradle-wrapper.properties"
-          if [ -f "$WRAPPER_FILE" ]; then
-            echo "=== Before ==="
-            cat "$WRAPPER_FILE"
-            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6.4-bin.zip|' "$WRAPPER_FILE"
-            echo "=== After ==="
-            cat "$WRAPPER_FILE"
+          # 1. 固定 Gradle 为 7.6.4
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6.4-bin.zip|' gradle/wrapper/gradle-wrapper.properties
+
+          # 2. 把 AGP 版本改为 7.4.2（与 Gradle 7.6.4 兼容）
+          if [ -f build.gradle ]; then
+            sed -i "s|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:7.4.2|" build.gradle
+          fi
+          if [ -f build.gradle.kts ]; then
+            sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:7.4.2|' build.gradle.kts
           fi
 
-          # 捕获报错核心
           set +e
           ./gradlew assembleDebug --no-daemon --stacktrace > build.log 2>&1
           STATUS=$?
