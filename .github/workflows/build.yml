@@ -17,7 +17,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Locate project, fix versions, and build
+      - name: Locate project, upgrade AGP, and build
         run: |
           set -e
           if [ ! -f gradlew ]; then
@@ -30,10 +30,11 @@ jobs:
           cd "$PROJECT_DIR"
           chmod +x gradlew
 
-          # 关键改动：Gradle 用 8.2，AGP 保持原来的 8.1.0 不降级
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.2-bin.zip|' gradle/wrapper/gradle-wrapper.properties
+          # 关键：升级 AGP 到 8.2.0，Gradle 到 8.5
+          sed -i 's|com.android.tools.build:gradle:.*|com.android.tools.build:gradle:8.2.0|' build.gradle
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.5-bin.zip|' gradle/wrapper/gradle-wrapper.properties
 
-          echo "=== build.gradle AGP line ==="
+          echo "=== AGP line ==="
           grep -n "com.android.tools.build:gradle" build.gradle || true
 
           set +e
@@ -41,8 +42,6 @@ jobs:
           STATUS=$?
           echo "=== BUILD FAILURE SUMMARY ==="
           grep -n -A 30 "What went wrong" build.log || true
-          echo "=== LAST 80 LINES ==="
-          tail -n 80 build.log
           exit $STATUS
 
       - name: Upload APK
