@@ -30,16 +30,12 @@ jobs:
           cd "$PROJECT_DIR"
           chmod +x gradlew
 
-          # 1. 固定 Gradle 为 7.6.4
-          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6.4-bin.zip|' gradle/wrapper/gradle-wrapper.properties
+          # 1. 固定 Gradle 为 7.5（与 AGP 7.4.2 配套）
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.5-bin.zip|' gradle/wrapper/gradle-wrapper.properties
 
-          # 2. 只替换 build.gradle 中 AGP 的版本号（保留原有引号和格式）
+          # 2. AGP 保持 7.4.2
           if [ -f build.gradle ]; then
-            echo "=== build.gradle before ==="
-            grep -n "com.android.tools.build:gradle" build.gradle || true
             sed -i -E "s|com\.android\.tools\.build:gradle:([0-9]+\.[0-9]+\.[0-9]+)|com.android.tools.build:gradle:7.4.2|g" build.gradle
-            echo "=== build.gradle after ==="
-            grep -n "com.android.tools.build:gradle" build.gradle || true
           fi
 
           set +e
