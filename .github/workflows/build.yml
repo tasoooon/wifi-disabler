@@ -11,13 +11,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Locate project and build
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Locate project, fix Gradle version, and build
         run: |
           set -e
           echo "=== Root ==="
           ls -la
 
-          # 如果根目录没有 gradlew，就解压 zip
           if [ ! -f gradlew ]; then
             ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
             echo "ZIP=$ZIP"
@@ -28,7 +33,6 @@ jobs:
             unzip -q "$ZIP" -d extracted
           fi
 
-          # 找 gradlew 的真实路径
           GRADLEW=$(find . -name gradlew -type f | head -n 1)
           echo "GRADLEW=$GRADLEW"
           if [ -z "$GRADLEW" ]; then
@@ -42,22 +46,28 @@ jobs:
           cd "$PROJECT_DIR"
           chmod +x gradlew
 
-          # 先输出关键信息
-          echo "=== build.gradle ==="
-          cat build.gradle || true
-          echo "=== gradle-wrapper.properties ==="
-          cat gradle/wrapper/gradle-wrapper.properties || true
+          # 关键修复：把 Gradle 版本改成旧版兼容版本
+          WRAPPER_FILE="gradle/wrapper/gradle-wrapper.properties"
+          if [ -f "$WRAPPER_FILE" ]; then
+            echo "=== Before ==="
+            cat "$WRAPPER_FILE"
+            sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-7.6.4-bin.zip|' "$WRAPPER_FILE"
+            echo "=== After ==="
+            cat "$WRAPPER_FILE"
+          fi
 
-          # 构建（带详细警告）
-          ./gradlew assembleDebug --no-daemon --stacktrace --warning-mode all
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+          # 捕获报错核心
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          STATUS=$?
+          echo "=== BUILD FAILURE SUMMARY ==="
+          grep -n -A 30 "What went wrong" build.log || true
+          echo "=== LAST 80 LINES ==="
+          tail -n 80 build.log
+          exit $STATUS
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
